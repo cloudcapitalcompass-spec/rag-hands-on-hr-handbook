@@ -1,0 +1,13 @@
+[info] Embedding model: nomic-embed-text at http://localhost:11434/v1
+
+============================================================
+   Asha - Northstar Labs HR handbook helper
+   30 slices of notes ready. Type 'quit' to leave.
+============================================================
+
+You: Who won the cricket World Cup in 2011?
+
+   Asha checked the HR handbook and found:
+     nothing useful.
+
+Asha: I don't know who won the 2011 Cricket World Cup - this isn't covered in our handbook. For quick answers, email HR at hr@northstarlabs.com. [No handbook notes matched this question]

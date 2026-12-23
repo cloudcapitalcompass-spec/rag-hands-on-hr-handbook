@@ -1,0 +1,13 @@
+[info] Embedding model: nomic-embed-text at http://localhost:11434/v1
+
+============================================================
+   Asha - Northstar Labs HR handbook helper
+   30 slices of notes ready. Type 'quit' to leave.
+============================================================
+
+You: If I work late on a Friday, can I take the shuttle or a cab?
+
+   Asha checked the HR handbook and found:
+     [1] office_shuttle.txt, slice 4  (score 0.74)
+
+Asha: For cabs, yes—SafeRide covers you if you work past 20:30 [1]. Women can also book a free cab after 19:00 with security escort [1]. There's no shuttle option for late hours per this policy.

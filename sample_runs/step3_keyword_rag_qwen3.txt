@@ -1,0 +1,21 @@
+[heal] The notes folder was empty, so I put back 6 original notes.
+========================================================================
+ Step 3 - our first RAG, using keyword search
+========================================================================
+
+You: How many days of annual leave do I get?
+   keyword search gave the AI: leave_policy.txt
+
+Asha: You get 22 days of paid annual leave each calendar year [1]. New joiners earn this pro rata from their first day.
+
+You: Can I work remotely on Fridays?
+   keyword search gave the AI: laptop_and_it.txt
+
+Asha: I don't see this covered in the handbook notes [1]. The laptop and IT rules don't address remote work schedules, so I can't confirm Friday remote work policies. Email HR directly for your specific situation—they'll help you find the right answer!
+
+------------------------------------------------------------------------
+The second question was given the IT policy, which says nothing about
+working from home on Fridays. A careful AI says it doesn't know. Either
+way, the answer was lost in the SEARCH step, before the AI even saw it.
+Lesson: RAG is only as good as its search. Step 4 shows how to search
+by meaning instead of spelling, using embeddings.

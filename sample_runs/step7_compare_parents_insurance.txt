@@ -1,0 +1,80 @@
+[info] Embedding model: nomic-embed-text at http://localhost:11434/v1
+
+============================================================
+   Asha - Northstar Labs HR handbook helper
+   30 slices of notes ready. Type 'quit' to leave.
+============================================================
+
+You: Are my parents covered for hospital bills?
+
+   Asha checked the HR handbook and found:
+     [1] health_insurance.txt, slice 2  (score 0.60)
+     [2] health_insurance.txt, slice 1  (score 0.57)
+     [3] health_insurance.txt, slice 4  (score 0.57)
+
+WITHOUT RAG (the AI guesses from what it already knows):
+   That's a **very common question** for new hires, and I'll give you a clear, step-by-step answer based on standard U.S. healthcare practices (since Northstar Labs is likely a U.S.-based company). **Short answer: No, your parents are almost certainly *not* covered by your employer's health insurance plan for hospital bills.** Here's why and what you should do:
+      
+      ---
+      
+      ### 🔑 Why Your Parents Are *Not* Covered (The Simple Truth)
+      1. **Employer health insurance covers *you* (the employee), not your parents**  
+         - When you join Northstar Labs, your employer likely provides you with a **health insurance plan** (e.g., through a group plan). This plan covers **you** (the employee) and **sometimes your dependents** (like your spouse or children).
+         - **Parents are *not* dependents** on your employer's plan. Your parents are *not* automatically covered unless you specifically added them to your plan (which is **extremely rare** for new hires).
+      
+      2. **Hospital bills are paid by your parents' *own* insurance**  
+         - If your parents need hospital care, their bills are covered by **their personal health insurance** (e.g., Medicare, Medicaid, private insurance, or a family plan they have).
+         - **Your employer does NOT pay hospital bills for your parents**—this is a standard rule in U.S. health insurance.
+      
+      3. **Northstar Labs' policy (likely)**  
+         - Most companies (including Northstar) offer health insurance **only to employees and their immediate dependents** (spouse, children under 18/26).  
+         - **New hires rarely get "family coverage"**—it’s usually limited to you and your dependents. Parents are *not* included.
+      
+      ---
+      
+      ### ✅ What You Should Do *Right Now* (Practical Steps)
+      Here’s exactly what you need to do to protect your parents:
+      
+      | Step | Action | Why It Matters |
+      |------|--------|----------------|
+      | 1️⃣ **Check your employer’s health plan details** | Log into Northstar’s HR portal or contact HR directly. Ask: *"Does my health insurance plan cover parents?"* | Most plans explicitly state this is **no**. If yes, it’s usually for *children* under 18, not parents. |
+      | 2️⃣ **Verify your parents' insurance** | Call your parents' insurance provider (e.g., Medicare, Blue Cross, etc.) and ask: *"What is my parents' coverage for hospital bills?"* | This is **critical**—their bills will be handled by *their* insurance, not Northstar. |
+      | 3️⃣ **If your parents need urgent care** | Contact your parents' insurance *first* (e.g., emergency room) and ask: *"Do I need to pay upfront?"* | Hospitals often have **out-of-pocket costs** (e.g., $500–$2,000) that your parents must cover *before* insurance pays. |
+      
+      > 💡 **Key Insight**: **Your employer does *not* cover parents**—this is a standard rule in U.S. health insurance. If your parents have hospital bills, they’ll be handled by **their own insurance** (or medical bills if uninsured).
+      
+      ---
+      
+      ### 🌟 Real-World Example
+      - **Scenario**: Your mom gets hospitalized.  
+      - **What happens**:  
+        → She calls her *own* insurance (e.g., Medicare Part A) → They pay 80% of costs → She pays 20% (or $0 if she qualifies for Medicaid).  
+        → **Northstar Labs does *nothing***—they don’t cover parents.  
+      
+      - **Why this confusion happens**: Many new hires think "I work here, so my family gets covered." But **employers only cover *you* and *your dependents*** (not parents).
+      
+      ---
+      
+      ### 📌 Final Answer for You
+      > **"No, your parents are *not* covered by Northstar Labs for hospital bills. Your employer’s health insurance plan covers *you* (the employee) and *your dependents* (like your spouse or children), but *not your parents*. Your parents’ hospital bills will be handled by *their own insurance* (e.g., Medicare, Medicaid, or private insurance).**  
+      >   
+      > **✅ Action**:  
+      > 1. Check Northstar’s health plan details (ask HR).  
+      > 2. Contact your parents’ insurance provider *immediately* if they need care.  
+      >   
+      > *This is normal—most new hires get confused about this! Don’t worry, it’s a standard rule.*
+      
+      ---
+      
+      ### Why This Matters to You (as a New Hire)
+      - **You’re not responsible** for your parents’ bills—this is a common misconception.  
+      - **Your priority**: Get your *own* health insurance (if you don’t have it) and help your parents navigate *their* insurance.  
+      - **Northstar’s role**: They only cover *you* (e.g., if you have a plan). They don’t cover families.
+      
+      If you need help finding your parents' insurance details or Northstar’s plan specifics, **ask HR directly**—they’ll give you the exact answer in 5 minutes. Most companies are happy to help with this!
+      
+      Let me know if you'd like a template to ask HR (I can draft one for you!). 😊
+
+WITH RAG (the AI reads the handbook first):
+
+Asha: Parents aren't covered by default [2], but you can add them within 30 days of joining with a top-up premium of 9,000 rupees [1]. This covers hospital bills up to the annual limit. Let me know if you need help with the process!

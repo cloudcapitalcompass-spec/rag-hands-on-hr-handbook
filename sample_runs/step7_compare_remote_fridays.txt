@@ -1,0 +1,60 @@
+[info] Embedding model: nomic-embed-text at http://localhost:11434/v1
+
+============================================================
+   Asha - Northstar Labs HR handbook helper
+   30 slices of notes ready. Type 'quit' to leave.
+============================================================
+
+You: Can I work remotely on Fridays?
+
+   Asha checked the HR handbook and found:
+     [1] wfh_and_hours.txt, slice 3  (score 0.66)
+     [2] wfh_and_hours.txt, slice 2  (score 0.62)
+     [3] leave_policy.txt, slice 4  (score 0.60)
+
+WITHOUT RAG (the AI guesses from what it already knows):
+   That's a great question to ask early in your new role! Here's a clear, step-by-step answer tailored for Northstar Labs (and most companies):
+      
+      ### ✅ Best Answer for Your New Hire Question:
+      **"First, check Northstar Labs' official remote work policy (usually in your onboarding docs or HR portal). If it doesn’t specify Friday flexibility, I’d recommend asking your manager directly: *'Can I work remotely on Fridays? I want to ensure I’m aligned with team workflows and Northstar’s policies.'* Most companies allow this if it doesn’t disrupt team collaboration or deadlines."**
+      
+      ### 🔍 Why this works for Northstar Labs:
+      1. **Policy First** (Critical for new hires):  
+         Northstar likely has a remote policy (e.g., "Hybrid: 2 days remote/week"). **Always check this before asking**—it’s the official source. If it says *"No remote days,"* you can’t work remotely on Fridays. If it says *"Flexible,"* you’re golden.
+      
+      2. **Ask Your Manager** (Most practical next step):  
+         Managers know team needs better than policies. They’ll say:  
+         - ✅ *"Yes, but only if you’re available for Friday check-ins."*  
+         - ✅ *"We do remote Fridays—just sync with the team first."*  
+         - ⚠️ *"No, because Friday is our deadline day for X project."* (This is common—**never assume**).
+      
+      3. **Why Fridays are tricky** (Context for Northstar):  
+         - Many companies use Fridays for *team syncs* or *client deadlines* (e.g., Northstar might handle client deliverables on Fridays).  
+         - If you work remotely on Fridays, you’ll still need to be *available* for critical tasks (e.g., 10 AM–12 PM Friday for team calls).  
+         - **Pro tip**: If your manager says "yes," ask: *"Can I do my Friday work from home and still be available for [specific time]?"* → Shows you respect workflow.
+      
+      ### 🚫 What NOT to do:
+      - Don’t assume it’s allowed without checking policy.  
+      - Don’t say *"I’ll just work from home on Fridays"*—this risks misalignment (e.g., if your team needs Friday collaboration).
+      
+      ### 💡 Realistic Outcome at Northstar:
+      | Scenario | Likely Response | Why? |
+      |----------|-----------------|------|
+      | Policy says *"2 days remote/week"* | ✅ Yes (if Friday is one of them) | Standard for most tech companies |
+      | Policy says *"No remote days"* | ❌ No | Common for regulated industries |
+      | Manager says *"No"* | Ask: *"What’s the reason? How can I adjust?"* | Shows proactivity |
+      
+      ### 📌 Final Advice for You:
+      **1. Check your onboarding docs** → Look for "Remote Work Policy" or "Flexibility Guidelines."  
+      **2. If no policy, email your manager**:  
+      > *"Hi [Manager Name], I’m new at Northstar and want to ensure I’m aligned with your team’s workflow. Does Northstar allow remote work on Fridays? If yes, could you share how I should structure my Friday tasks? Thanks!"*  
+      
+      This approach shows you’re thoughtful, policy-aware, and team-focused—**exactly what Northstar wants from new hires**.
+      
+      *P.S. If Northstar is a tech company (like most labs), 80% of teams allow Friday remote work with clear check-ins. But always follow your company’s process first!* 🌟
+      
+      This answer covers compliance, practicality, and Northstar’s likely culture—without overpromising. Good luck! 🙌
+
+WITH RAG (the AI reads the handbook first):
+
+Asha: I don't know based on the handbook notes [1] and [2]. Email HR for clarification on Friday remote work policies.
