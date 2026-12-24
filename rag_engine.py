@@ -555,8 +555,9 @@ def offline_answer(hits):
 # ===========================================================================
 # 10. TEST QUESTIONS
 # ===========================================================================
-# Each question paired with the note that answers it. Re-run these after any
-# change to see if search got better or worse. Steps 0, 2 and 5 use them.
+# This is the lab's TEST SET: each question paired with the note that answers
+# it. Re-run these after any change to see if search got better or worse.
+# Steps 0, 2 and 5 use them (keyword search gets 5/7, meaning search 7/7).
 GOLDEN_QUESTIONS = [
     ("How many days of annual leave do I get?",               "leave_policy.txt"),
     ("What is the meal limit for travel expenses?",           "expense_claims.txt"),

@@ -115,7 +115,7 @@ def main():
     print("The second question was given the IT policy, which says nothing about")
     print("working from home on Fridays. A careful AI says it doesn't know. Either")
     print("way, the answer was lost in the SEARCH step, before the AI even saw it.")
-    print("Lesson: RAG is only as good as its search. Step 4 shows how to search")
+    print("Takeaway: RAG is only as good as its search. Step 4 shows how to search")
     print("by meaning instead of spelling, using embeddings.")
 
 
