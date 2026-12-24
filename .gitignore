@@ -1,9 +1,6 @@
 # Secrets: never commit a real .env
 .env
 
-# Created by the lab on first run
-knowledge/
-
 # Python cache
 __pycache__/
 *.pyc

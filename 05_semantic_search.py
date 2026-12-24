@@ -1,59 +1,43 @@
 """
 Step 5 - Meaning search: embeddings fix keyword search's blind spots
 
-Now every note gets a fingerprint, the question gets one, and the note with
-the closest fingerprint wins.
+Every policy gets a fingerprint (an embedding), the question gets one too,
+and the policy with the closest fingerprint wins.
 
-Which embedding model is used?
-    - If Ollama is running with `nomic-embed-text`, the REAL model is used
-      (768 numbers per text).
-    - If not, the lab switches to its offline TOY model (14 hand-written
-      topics you can read in rag_engine.py).
-    Either way, this step runs.
+The fingerprints come from Ollama's `nomic-embed-text` model: 768 numbers per
+text, learned by reading billions of sentences.
 
 What this script does:
-    1. Gives every whole note a fingerprint, once (that's the "index").
-    2. Runs the same test questions as Step 2 and shows, side by side, what
+    1. Gives every policy a fingerprint, once (that's the "index").
+    2. Runs the same 7 questions as Step 2 and shows, side by side, what
        keyword search picked and what meaning search picked.
-    3. Draws every note's score for the remote-work question, so you can
+    3. Draws every policy's score for the remote-work question, so you can
        see how clear the win is.
 
-How to run:
+How to run (needs Ollama with nomic-embed-text):
     python3 05_semantic_search.py
     python3 05_semantic_search.py "your own question"
-    USE_TOY_EMBEDDINGS=1 python3 05_semantic_search.py     # always use the toy
 """
 
 # ---------------------------------------------------------------------------
 # STEP 1: Import our tools
 # ---------------------------------------------------------------------------
-#   - `Retriever`          : builds the embedding index once, then scores any
-#                            question against every document using cosine
-#   - `ToyConceptEmbedder` : the offline 14-topic fallback when Ollama isn't up
-#   - `GOLDEN_QUESTIONS`   : 7 everyday questions (5/7 keyword vs 7/7 meaning)
+#   - `Retriever`        : builds the index once, then scores any question
+#                          against every policy using cosine similarity
+#   - `keyword_search`   : Step 2's word-based search, for comparison
+#   - `GOLDEN_QUESTIONS` : 7 everyday questions (5/7 keyword vs 7/7 meaning)
 import sys
 
-from rag_engine import (CONCEPTS, GOLDEN_QUESTIONS, Retriever, ToyConceptEmbedder,
-                         keyword_search, load_notes, score_bar, whole_notes)
+from rag_engine import GOLDEN_QUESTIONS, Retriever, keyword_search, load_notes, score_bar
 
 
 # ---------------------------------------------------------------------------
-# STEP 2: Helper to print a readable fingerprint when using the toy model
-# ---------------------------------------------------------------------------
-def describe_toy_fingerprint(question, embedder):
-    """Say in words which toy topics a question matches."""
-    vector = embedder.embed(question)
-    lit = [f"{name}={int(value)}" for name, value in zip(CONCEPTS, vector) if value]
-    return ", ".join(lit) or "(nothing - all zeros)"
-
-
-# ---------------------------------------------------------------------------
-# STEP 3: Build the index once and compare keyword search vs meaning search
+# STEP 2: Build the index once and compare keyword search vs meaning search
 # ---------------------------------------------------------------------------
 def main():
     notes = load_notes()
-    # Indexing happens here: each whole policy is embedded once and stored.
-    retriever = Retriever(whole_notes(notes))
+    print("Building the index (one embedding per policy)...")
+    retriever = Retriever(notes)
 
     print("=" * 72)
     print(" Step 5 - keyword search vs meaning search")
@@ -70,8 +54,6 @@ def main():
         m_file = m_doc["source"]
 
         print(f"Q: {question}")
-        if isinstance(retriever.embedder, ToyConceptEmbedder):
-            print(f"   fingerprint     : {describe_toy_fingerprint(question, retriever.embedder)}")
         print(f"   keyword search  : {k_file}")
         print(f"   meaning search  : {m_file}  (cosine {m_score:.3f})")
         if expected:
@@ -86,15 +68,17 @@ def main():
         print(f"Keyword search: {keyword_right}/{len(questions)} right.   "
               f"Meaning search: {meaning_right}/{len(questions)} right.\n")
 
+    # -----------------------------------------------------------------------
+    # STEP 3: Show every policy's score for one question, as a bar chart
+    # -----------------------------------------------------------------------
     focus = questions[0][0] if custom else "Can I work remotely on Fridays?"
     print("-" * 72)
-    print(f'Every note\'s score for: "{focus}"\n')
+    print(f'Every policy\'s score for: "{focus}"\n')
     for score, doc in retriever.score_all(focus):
         print(f"   {doc['source']:<22} {score:6.3f}  {score_bar(score)}")
 
-    print("\nRead it like a race. A big gap between first and second place means")
-    print("the search is sure. A close finish means the question is vague, or the")
-    print("policies cover many topics. Step 6 hands the winning policy to an AI.")
+    print("\nRead it like a race: the policy in first place is the one we hand")
+    print("to the AI. Step 6 does exactly that: the complete RAG assistant.")
 
 
 if __name__ == "__main__":

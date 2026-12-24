@@ -1,140 +1,78 @@
 """
-rag_engine.py - the shared toolbox for the Northstar Labs HR Handbook lab
+rag_engine.py - the shared toolbox for the Northstar Labs HR handbook lab
 
-Every step in this folder takes its tools from this one file, and from
-nowhere else. No step depends on another step. So you can:
-    - run the steps in any order,
-    - delete a step without breaking the others,
-    - copy one step, plus this file and `handbook_data.py`, into a new folder
-      and it will still work.
+Every step imports its tools from this one file. The tools are in the same
+order as the blog tells the story:
 
-The tools are in the same order as the blog tells the story:
+    1. Settings         OLLAMA_URL, CHAT_MODEL, EMBED_MODEL
+    2. The handbook     load_notes()
+    3. Keyword search   important_words(), keyword_search()
+    4. Embeddings       create_embedding()
+    5. Comparing        cosine_similarity(), score_bar()
+    6. Finding          Retriever              (the index + meaning search)
+    7. The prompt       SYSTEM_PROMPT, build_grounded_messages()
+    8. Answering        ask_llm()
+    9. Practice         GOLDEN_QUESTIONS
 
-    1. Settings         load_env_file()
-    2. The handbook     load_notes()            (fixes itself if empty)
-    3. Keyword search   keyword_search()        (the basic way to search)
-    4. Documents        whole_notes()           (one document per policy)
-    5. Embeddings       ToyConceptEmbedder, RealEmbedder, choose_embedder()
-    6. Comparing        cosine_similarity()
-    7. Finding          Retriever               (switches model if one fails)
-    8. The prompt       build_grounded_messages(), build_ungrounded_messages()
-    9. Answering        llm_is_configured(), try_ask_llm(), offline_answer()
-   10. Test questions   GOLDEN_QUESTIONS
+Needs only Python 3.8+ (nothing to pip install). Steps 3, 5 and 6 also need
+Ollama running on your laptop with two free models:
 
-Everything here comes with Python. Nothing to install.
-
-If something goes wrong, the lab fixes it and tells you, instead of crashing:
-
-    - notes folder missing or empty      -> rebuilt from handbook_data.py
-    - a note that can't be read          -> skipped, with a warning
-    - embedding model missing or stops   -> switches to the offline toy model
-    - chat model missing or fails        -> shows the offline answer instead
+    ollama pull nomic-embed-text     # turns text into 768 numbers
+    ollama pull qwen3:4b             # writes Asha's answers
 """
 
+# ---------------------------------------------------------------------------
+# STEP 0: Import the tools we need (all built into Python)
+# ---------------------------------------------------------------------------
+#   - `json`           : turns Python data into the text Ollama expects, and back
+#   - `math`           : gives us `sqrt` for cosine similarity
+#   - `re`             : finds words in text, and removes a model's <think> notes
+#   - `urllib.request` : sends web requests to Ollama (like a tiny browser)
+#   - `Path`           : builds file paths that work on Mac, Windows and Linux
 import json
 import math
-import os
 import re
 import urllib.request
 from pathlib import Path
-
-from handbook_data import DEFAULT_NOTES
-
-# All paths start from this file's own folder, so the lab works no matter
-# which folder your terminal is in.
-HERE = Path(__file__).resolve().parent
-KNOWLEDGE_DIR = HERE / "knowledge"
-
-
-def say(tag, message):
-    """Print a status line, like "[heal] I put the notes back".
-
-    info = just so you know, heal = I fixed something, warn = worth a look.
-    """
-    print(f"[{tag}] {message}")
 
 
 # ===========================================================================
 # 1. SETTINGS
 # ===========================================================================
-def load_env_file(path=HERE / ".env"):
-    """Read KEY=value lines from an optional `.env` file.
+# Ollama runs AI models on your own laptop and listens at this address.
+# Change the model names here if you want to try different ones.
+OLLAMA_URL = "http://localhost:11434/v1"
+CHAT_MODEL = "qwen3:4b"
+EMBED_MODEL = "nomic-embed-text"
 
-    It keeps secrets like API keys out of the code. Anything already set in
-    your terminal wins over the file.
-    """
-    if not path.exists():
-        return
-
-    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
-        line = line.strip()
-        if not line or line.startswith("#") or "=" not in line:
-            continue
-        key, value = line.split("=", 1)
-        os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
+# All paths start from this file's folder, so the lab works no matter which
+# folder your terminal is in.
+KNOWLEDGE_DIR = Path(__file__).resolve().parent / "knowledge"
 
 
 # ===========================================================================
-# 2. THE HANDBOOK - reading the HR notes (and fixing the folder)
+# 2. THE HANDBOOK - reading the HR policy files
 # ===========================================================================
-def restore_default_notes(only_missing=True, folder=KNOWLEDGE_DIR):
-    """Write the original notes from handbook_data.py back into the folder.
+def load_notes():
+    """Return {filename: text} for every `.txt` policy in `knowledge/`.
 
-    only_missing=True   only put back originals that are missing
-    only_missing=False  overwrite every original (a full reset)
-
-    Extra notes you wrote yourself are never touched.
-    Returns the names of the files it wrote.
+    Example: {"leave_policy.txt": "Northstar Labs - Leave Policy ...", ...}
     """
-    folder.mkdir(parents=True, exist_ok=True)
-    written = []
-    for filename, text in DEFAULT_NOTES.items():
-        target = folder / filename
-        if only_missing and target.exists():
-            continue
-        target.write_text(text, encoding="utf-8")
-        written.append(filename)
-    return written
-
-
-def load_notes(folder=KNOWLEDGE_DIR, quiet=False):
-    """Return {filename: text} for every readable `.txt` note in the folder.
-
-    If there is nothing to read, the notes are put back first. Empty or
-    unreadable files are skipped with a warning instead of stopping the lab.
-    """
-    if not folder.exists() or not any(folder.glob("*.txt")):
-        restored = restore_default_notes(only_missing=True, folder=folder)
-        if not quiet:
-            say("heal", f"The notes folder was empty, so I put back "
-                        f"{len(restored)} original notes.")
-
     notes = {}
-    for note in sorted(folder.glob("*.txt")):
-        try:
-            # errors="replace" turns a strange character into "?" instead of
-            # crashing.
-            text = note.read_text(encoding="utf-8", errors="replace")
-        except OSError as problem:
-            if not quiet:
-                say("warn", f"Skipping {note.name}: I couldn't read it ({problem}).")
-            continue
+    for note in sorted(KNOWLEDGE_DIR.glob("*.txt")):
+        notes[note.name] = note.read_text(encoding="utf-8")
 
-        if not text.strip():
-            if not quiet:
-                say("warn", f"Skipping {note.name}: it's empty.")
-            continue
-
-        notes[note.name] = text
-
+    if not notes:
+        raise SystemExit(f"No .txt files found in {KNOWLEDGE_DIR}. "
+                         "Make sure the knowledge/ folder sits next to this file.")
     return notes
 
 
 # ===========================================================================
-# 3. KEYWORD SEARCH - the basic way to search
+# 3. KEYWORD SEARCH - the basic, word-based way to search
 # ===========================================================================
 # "Stop words" are tiny words that appear everywhere ("the", "is", "my").
-# If we counted them, every note would get points for nothing.
+# If we counted them, every policy would get points for nothing.
 STOP_WORDS = {
     "a", "an", "the", "is", "are", "was", "do", "does", "did", "can", "could",
     "i", "me", "my", "you", "your", "we", "our", "it", "its", "to", "of",
@@ -145,21 +83,17 @@ STOP_WORDS = {
 }
 
 
-def tokenize(text):
-    """Make the text lower-case and split it into words (punctuation dropped).
-
-    "Can I work remotely on Fridays?" -> ["can", "i", "work", "remotely", "on", "fridays"]
-    """
-    return re.findall(r"[a-z0-9₹]+", text.lower())
-
-
 def important_words(text):
-    """All the words except the stop words."""
-    return [word for word in tokenize(text) if word not in STOP_WORDS]
+    """Lower-case the text, split it into words, and drop the stop words.
+
+    "Can I work remotely on Fridays?" -> ["work", "remotely", "fridays"]
+    """
+    words = re.findall(r"[a-z0-9]+", text.lower())
+    return [word for word in words if word not in STOP_WORDS]
 
 
 def keyword_search(question, notes):
-    """Give every note a score: how often do the question's words appear in it?
+    """Score every policy by how often the question's words appear in it.
 
     Returns [(score, filename, {word: count}), ...] with the best first.
     """
@@ -167,10 +101,10 @@ def keyword_search(question, notes):
     results = []
 
     for filename, text in notes.items():
-        note_words = important_words(text)
-        matched = {word: note_words.count(word)
+        policy_words = important_words(text)
+        matched = {word: policy_words.count(word)
                    for word in dict.fromkeys(question_words)   # each word once
-                   if word in note_words}
+                   if word in policy_words}
         results.append((sum(matched.values()), filename, matched))
 
     results.sort(key=lambda item: item[0], reverse=True)
@@ -178,229 +112,86 @@ def keyword_search(question, notes):
 
 
 # ===========================================================================
-# 4. DOCUMENTS - one searchable document per HR policy
+# 4. EMBEDDINGS - turning text into numbers that carry meaning
 # ===========================================================================
-def whole_notes(notes):
-    """Turn {filename: text} into a list of documents the Retriever can index.
+def _post_to_ollama(path, payload):
+    """Send a request to Ollama and return its JSON reply.
 
-    Each document keeps its file name (so we can say where an answer came
-    from), its title (the first line) and its full text.
+    If Ollama isn't running, stop with a clear message instead of a long error.
     """
-    return [{"source": filename,
-             "title": text.strip().splitlines()[0], "text": text.strip()}
-            for filename, text in notes.items()]
+    request = urllib.request.Request(
+        f"{OLLAMA_URL}/{path}",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=300) as response:
+            return json.loads(response.read())
+    except Exception as problem:
+        raise SystemExit(
+            f"\nCouldn't reach Ollama at {OLLAMA_URL} ({type(problem).__name__}).\n"
+            "Install it from https://ollama.com, start it, and run:\n"
+            f"    ollama pull {EMBED_MODEL}\n"
+            f"    ollama pull {CHAT_MODEL}")
 
 
-# ===========================================================================
-# 5. EMBEDDINGS - turning text into numbers that carry meaning
-# ===========================================================================
-# The toy model's 14 topics, and the words that belong to each one.
-# A text's fingerprint is simply: how many of its words fall in each topic?
-#
-# A real embedding model has hundreds of topics like these. It learned them
-# by reading billions of sentences, so nobody had to write them down.
-#
-# "northstar" and "company" are left out on purpose — every note has them.
-CONCEPTS = {
-    "leave & vacation": {"leave", "annual", "vacation", "holiday", "holidays",
-                         "pto", "off", "carry", "forward", "unused", "expire",
-                         "expires", "bereavement", "parental", "maternity",
-                         "paternity", "notice", "approval"},
-    "sick & doctor": {"sick", "ill", "fever", "doctor", "certificate",
-                      "unwell", "rest", "counselling", "mental", "therapy"},
-    "wfh & remote": {"wfh", "remote", "remotely", "hybrid", "home", "anchor",
-                     "desk", "chair", "monitor", "stipend", "core"},
-    "office hours": {"hours", "hour", "time", "timings", "early", "late",
-                     "start", "finish", "close", "closes", "monday", "tuesday",
-                     "wednesday", "thursday", "friday", "fridays", "weekend",
-                     "weekends", "morning", "evening", "night"},
-    "health insurance": {"health", "medical", "insurance", "cover", "covered",
-                         "hospital", "clinic", "clinics", "cashless", "ecard",
-                         "card", "medicare", "treatment", "discharge", "plan",
-                         "premium", "dental", "vision", "glasses"},
-    "family & dependants": {"family", "parent", "parents", "mother", "father",
-                            "spouse", "wife", "husband", "child", "children",
-                            "dependant", "dependants", "inlaws", "mom", "dad"},
-    "expenses & receipts": {"expense", "expenses", "claim", "claims", "receipt",
-                            "receipts", "invoice", "reimburse", "reimbursable",
-                            "reimbursement", "payout", "salary", "bill", "bills",
-                            "meal", "meals", "food", "dinner", "alcohol", "limit",
-                            "limits", "cap", "rupee", "rupees", "lakh", "money"},
-    "business travel": {"travel", "travelling", "trip", "flight", "flights",
-                        "hotel", "hotels", "economy", "airport", "lounge",
-                        "traveldesk"},
-    "shuttle & commute": {"shuttle", "shuttles", "bus", "commute", "commuteapp",
-                          "route", "routes", "pickup", "stop", "indiranagar",
-                          "koramangala", "whitefield", "hebbal", "bellandur",
-                          "parking", "car", "visitor"},
-    "late cab & safety": {"cab", "cabs", "taxi", "uber", "saferide", "escort",
-                          "women", "safe", "safety", "night"},
-    "laptop & hardware": {"laptop", "laptops", "macbook", "thinkpad", "device",
-                          "devices", "hardware", "charger", "phone", "badge",
-                          "replace", "replaced", "fault", "repair", "repaired"},
-    "it & software": {"it", "software", "app", "apps", "tool", "install",
-                      "ticket", "tickets", "helpdesk", "portal", "outage"},
-    "security & stolen": {"lost", "stolen", "missing", "theft", "security",
-                          "lock", "wipe", "hotline", "report"},
-    "joining & leaving": {"new", "joiner", "joiners", "hire", "hires", "joining",
-                          "onboarding", "day", "leaving", "resign", "handover",
-                          "return"},
-}
-
-
-class ToyConceptEmbedder:
-    """An embedding model you can read in five minutes. No AI inside.
-
-    For each topic in CONCEPTS, it counts how many of the text's words belong
-    there. Those 14 counts are the text's fingerprint.
-
-    The catch: it only knows the words on its lists. A real model learned
-    far more words by itself.
-    """
-
-    name = "toy model (offline, 14 hand-written topics)"
-
-    _ALL_WORDS = set().union(*CONCEPTS.values())
-
-    def embed(self, text):
-        words = [self._normalise(word) for word in tokenize(text)]
-        return [float(sum(1 for word in words if word in vocabulary))
-                for vocabulary in CONCEPTS.values()]
-
-    def _normalise(self, word):
-        """Turn a plural into a singular we know ("parents" -> "parent")."""
-        if word not in self._ALL_WORDS and word.endswith("s") and word[:-1] in self._ALL_WORDS:
-            return word[:-1]
-        return word
-
-
-class RealEmbedder:
-    """A real embedding model, running in Ollama on your laptop (free and
-    private) or on any online service that works the same way.
-
-    `nomic-embed-text` gives 768 numbers for every text. Our toy gives 14.
-    """
-
-    def __init__(self, base_url, model, api_key):
-        self.base_url = base_url.rstrip("/")
-        self.model = model
-        self.api_key = api_key
-        self.name = f"{model} at {self.base_url}"
-
-    def embed(self, text):
-        reply = _post_json(f"{self.base_url}/embeddings",
-                           {"model": self.model, "input": text},
-                           self.api_key, timeout=60)
-        return reply["data"][0]["embedding"]
-
-
-def choose_embedder(verbose=True):
-    """Use a real embedding model if one answers. Otherwise use the toy.
-
-    Optional settings (in your terminal or in `.env`):
-        EMBED_BASE_URL      default http://localhost:11434/v1  (Ollama)
-        EMBED_MODEL         default nomic-embed-text
-        EMBED_API_KEY       default "ollama" (Ollama ignores it)
-        USE_TOY_EMBEDDINGS  set to 1 to always use the toy model
-    """
-    load_env_file()
-
-    if os.getenv("USE_TOY_EMBEDDINGS") == "1":
-        embedder = ToyConceptEmbedder()
-    else:
-        real = RealEmbedder(
-            base_url=os.getenv("EMBED_BASE_URL", "http://localhost:11434/v1"),
-            model=os.getenv("EMBED_MODEL", "nomic-embed-text"),
-            api_key=os.getenv("EMBED_API_KEY", "ollama"),
-        )
-        try:
-            real.embed("hello")            # one tiny test
-            embedder = real
-        except Exception as problem:
-            if verbose:
-                say("info", f"No real embedding model answered ({type(problem).__name__}), "
-                            "so I'm using the offline toy model.")
-                say("info", "Want the real one? Install Ollama, then run: "
-                            "ollama pull nomic-embed-text")
-            embedder = ToyConceptEmbedder()
-
-    if verbose:
-        say("info", f"Embedding model: {embedder.name}")
-        print()
-    return embedder
+def create_embedding(text):
+    """Turn a piece of text into a list of 768 numbers (its meaning fingerprint)."""
+    reply = _post_to_ollama("embeddings", {"model": EMBED_MODEL, "input": text})
+    return reply["data"][0]["embedding"]
 
 
 # ===========================================================================
-# 6. COMPARING - cosine similarity, in plain Python
+# 5. COMPARING - cosine similarity, in plain Python
 # ===========================================================================
 def cosine_similarity(vector_a, vector_b):
     """How alike are two fingerprints? 1 = the same mix, 0 = nothing shared.
 
     1. Multiply the numbers in the same places, then add them up.
-    2. Divide by each list's "size" (square each number, add, square root).
+    2. Divide by each list's "length" (square each number, add, square root).
 
-    Step 2 means only the MIX counts, not the amount. So a short question
-    can still match a long note about the same thing.
+    Step 2 means only the MIX counts, not the amount, so a short question
+    can still match a long policy about the same thing.
     """
-    if len(vector_a) != len(vector_b):
-        raise ValueError(
-            f"Can't compare a list of {len(vector_a)} numbers with a list of "
-            f"{len(vector_b)}. Both must come from the same embedding model.")
-
     dot_product = sum(a * b for a, b in zip(vector_a, vector_b))
     length_a = math.sqrt(sum(a * a for a in vector_a))
     length_b = math.sqrt(sum(b * b for b in vector_b))
-
-    # A text with no known words is all zeros, so it matches nothing.
     if length_a == 0 or length_b == 0:
         return 0.0
     return dot_product / (length_a * length_b)
 
 
+def score_bar(score, width=30):
+    """Draw a score between 0 and 1 as a bar, like ##########..........."""
+    filled = min(width, max(0, round(score * width)))
+    return "#" * filled + "." * (width - filled)
+
+
 # ===========================================================================
-# 7. FINDING - the saved fingerprints plus search, with a backup plan
+# 6. FINDING - the index plus meaning search
 # ===========================================================================
 class Retriever:
     """Keeps every policy with its fingerprint (together called the "index").
 
     Making fingerprints is the slow part, so we do it once, at startup.
     Searching is the quick part, done for every question.
-
-    Backup plan: if the real model stops answering, we switch to the toy
-    model and redo ALL the fingerprints, so the two kinds never get mixed.
     """
 
-    def __init__(self, documents, embedder=None, verbose=True):
-        self.documents = documents
-        self.verbose = verbose
-        self.embedder = embedder or choose_embedder(verbose=verbose)
-        self.index = self._build_safely()
+    def __init__(self, notes):
+        # Setup, done once: one document per policy, plus its embedding.
+        self.documents = [{"source": filename, "text": text.strip()}
+                          for filename, text in notes.items()]
+        self.index = [(doc, create_embedding(self._with_title(doc)))
+                      for doc in self.documents]
 
-    def _build_safely(self):
-        try:
-            return [(doc, self.embedder.embed(f"{doc['title']}\n{doc['text']}"))
-                    for doc in self.documents]
-        except Exception as problem:
-            return self._fall_back_to_toy(problem)
-
-    def _fall_back_to_toy(self, problem):
-        if isinstance(self.embedder, ToyConceptEmbedder):
-            raise problem                      # nothing left to fall back to
-        if self.verbose:
-            say("heal", f"The embedding model stopped answering ({type(problem).__name__}). "
-                        "Switching to the offline toy model and rebuilding.")
-        self.embedder = ToyConceptEmbedder()
-        return [(doc, self.embedder.embed(f"{doc['title']}\n{doc['text']}"))
-                for doc in self.documents]
+    @staticmethod
+    def _with_title(doc):
+        """Repeat the policy's title (its first line) to strengthen its topic."""
+        return f"{doc['text'].splitlines()[0]}\n{doc['text']}"
 
     def score_all(self, question):
-        """Every policy with its score for this question, best first."""
-        try:
-            question_vector = self.embedder.embed(question)
-        except Exception as problem:
-            self.index = self._fall_back_to_toy(problem)
-            question_vector = self.embedder.embed(question)
-
+        """Every policy with its cosine score for this question, best first."""
+        question_vector = create_embedding(question)
         scored = [(cosine_similarity(question_vector, vector), doc)
                   for doc, vector in self.index]
         scored.sort(key=lambda pair: pair[0], reverse=True)
@@ -411,14 +202,8 @@ class Retriever:
         return self.score_all(question)[0]
 
 
-def score_bar(score, width=30):
-    """Draw a score between 0 and 1 as a bar of # marks."""
-    filled = min(width, max(0, round(score * width)))
-    return "#" * filled + "." * (width - filled)
-
-
 # ===========================================================================
-# 8. THE PROMPT - putting the policy we found in front of the AI (Augment)
+# 7. THE PROMPT - putting the policy we found in front of the AI (Augment)
 # ===========================================================================
 SYSTEM_PROMPT = (
     "You are Asha, the HR handbook helper at Northstar Labs. "
@@ -431,81 +216,39 @@ SYSTEM_PROMPT = (
 
 
 def build_grounded_messages(question, document):
-    """The RAG prompt: the HR rules, then the retrieved policy, then the question."""
-    if document:
-        policy = f"Handbook policy ({document['source']}):\n{document['text']}"
-    else:
-        policy = "Handbook policy: (no policy matched this question)"
-
-    user_message = (f"{policy}\n\n"
+    """The RAG message: the HR rules, then the retrieved policy, then the question."""
+    user_message = (f"Handbook policy ({document['source']}):\n{document['text']}\n\n"
                     f"Employee question: {question}\n"
                     "Answer using only the handbook policy above.")
-
     return [{"role": "system", "content": SYSTEM_PROMPT},
             {"role": "user", "content": user_message}]
 
 
 def build_ungrounded_messages(question):
-    """The same question with no notes at all: life without RAG."""
+    """The same question with no policy at all: life WITHOUT RAG."""
     return [{"role": "user",
              "content": f"A new hire at Northstar Labs asks: {question}"}]
 
 
 # ===========================================================================
-# 9. ANSWERING - asking a chat model, or answering offline
+# 8. ANSWERING - asking the chat model (Generate)
 # ===========================================================================
-def llm_is_configured():
-    """True when BASE_URL and MODEL are set (in `.env` or your terminal)."""
-    load_env_file()
-    return bool(os.getenv("BASE_URL") and os.getenv("MODEL"))
+def ask_llm(messages):
+    """Send the messages to the chat model and return its answer as text.
 
-
-def _post_json(url, payload, api_key, timeout):
-    """Send a JSON request and return the JSON reply."""
-    request = urllib.request.Request(
-        url,
-        data=json.dumps(payload).encode("utf-8"),
-        headers={"Content-Type": "application/json",
-                 "Authorization": f"Bearer {api_key}"},
-    )
-    with urllib.request.urlopen(request, timeout=timeout) as response:
-        return json.loads(response.read())
-
-
-def try_ask_llm(messages):
-    """Ask the chat model. Returns (reply, None) or (None, "what went wrong").
-
-    It never crashes, so one failed call can't end a chat. temperature=0
-    keeps answers steady instead of creative.
+    temperature=0 asks for the same steady answer every time.
     """
-    try:
-        reply = _post_json(
-            f"{os.getenv('BASE_URL', '').rstrip('/')}/chat/completions",
-            {"model": os.getenv("MODEL"), "messages": messages, "temperature": 0},
-            os.getenv("API_KEY", "ollama"),
-            timeout=int(os.getenv("LLM_TIMEOUT", "300")),
-        )
-        text = reply["choices"][0]["message"]["content"] or ""
-    except Exception as problem:
-        return None, f"{type(problem).__name__}: {problem}"
+    reply = _post_to_ollama("chat/completions",
+                            {"model": CHAT_MODEL, "messages": messages, "temperature": 0})
+    text = reply["choices"][0]["message"]["content"] or ""
 
     # Some models (like Qwen3) write their thinking inside <think>...</think>
     # before the answer. We keep only the answer.
-    text = re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL).strip()
-    if not text:
-        return None, "the model sent back an empty reply"
-    return text, None
-
-
-def offline_answer(document):
-    """What the assistant says without a chat model: the best policy, word for word."""
-    if not document:
-        return "Sorry, the handbook doesn't cover that. Please email the HR team!"
-    return f"The most useful policy is {document['source']}. Here it is:\n\n{document['text']}"
+    return re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL).strip()
 
 
 # ===========================================================================
-# 10. TEST QUESTIONS
+# 9. PRACTICE QUESTIONS
 # ===========================================================================
 # Seven everyday new-hire questions, each paired with the policy that answers
 # it. Steps 2 and 5 use them (keyword search gets 5/7, meaning search 7/7).

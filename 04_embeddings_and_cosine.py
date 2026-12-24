@@ -113,7 +113,7 @@ def main():
     print("-" * 72)
     print("Take-away: an embedding is a fingerprint of meaning, and cosine")
     print("similarity tells you how alike two fingerprints are. Step 5 uses a")
-    print("real (or toy) embedding model on the handbook.")
+    print("real embedding model on the handbook.")
 
 
 if __name__ == "__main__":

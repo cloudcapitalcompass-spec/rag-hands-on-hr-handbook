@@ -9,8 +9,7 @@ All of those rules live in the company's HR handbook — six plain text files
 in `knowledge/`. Every search starts by reading them.
 
 What this script does:
-    1. Reads every `.txt` file in `knowledge/` (and rebuilds the folder if
-       it's missing).
+    1. Reads every `.txt` file in `knowledge/`.
     2. Prints a short table of contents.
     3. Shows one policy in full, so you can see it's just ordinary text.
 
@@ -31,8 +30,7 @@ from rag_engine import load_notes
 # STEP 2: Load the handbook and print a simple table of contents
 # ---------------------------------------------------------------------------
 def main():
-    # Read all 6 HR policy files into memory. If `knowledge/` is missing or
-    # empty, `load_notes()` automatically rebuilds it from `handbook_data.py`.
+    # Read all 6 HR policy files into memory.
     notes = load_notes()
 
     print("=" * 72)

@@ -1,0 +1,11 @@
+Northstar Labs - Laptop and IT Rules
+
+Hardware: every new hire chooses a MacBook or ThinkPad on day one. Laptops are replaced every 3 years, or sooner if a hardware fault cannot be repaired.
+
+Software rules: only install apps from the company Software Centre. If you need a new tool for your job, raise a ticket on the IT portal; most requests are approved within 2 working days.
+
+Lost or stolen devices: report a missing laptop or work phone to the IT security desk within 2 hours so we can lock and wipe it remotely. Call the 24/7 hotline on extension 9900 or email security@northstarlabs.example.
+
+Helpdesk hours: the walk-in IT desk on Floor 3 is open 9:00 to 18:00, Monday to Friday. Outside those hours, only urgent security or outage tickets are answered.
+
+Leaving the company: return your laptop, charger and access badge on your last working day. Personal files should be removed before handover.
