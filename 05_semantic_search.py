@@ -30,11 +30,11 @@ How to run:
 #   - `Retriever`          : builds the embedding index once, then scores any
 #                            question against every document using cosine
 #   - `ToyConceptEmbedder` : the offline 14-topic fallback when Ollama isn't up
-#   - `GOLDEN_QUESTIONS`   : our 7-question test set (5/7 keyword vs 7/7 meaning)
+#   - `GOLDEN_QUESTIONS`   : 7 everyday questions (5/7 keyword vs 7/7 meaning)
 import sys
 
 from rag_engine import (CONCEPTS, GOLDEN_QUESTIONS, Retriever, ToyConceptEmbedder,
-                         keyword_search, load_notes, score_bar, whole_note_chunks)
+                         keyword_search, load_notes, score_bar, whole_notes)
 
 
 # ---------------------------------------------------------------------------
@@ -53,7 +53,7 @@ def describe_toy_fingerprint(question, embedder):
 def main():
     notes = load_notes()
     # Indexing happens here: each whole policy is embedded once and stored.
-    retriever = Retriever(whole_note_chunks(notes))
+    retriever = Retriever(whole_notes(notes))
 
     print("=" * 72)
     print(" Step 5 - keyword search vs meaning search")
@@ -66,8 +66,8 @@ def main():
     for question, expected in questions:
         k_score, k_file, _ = keyword_search(question, notes)[0]
         k_file = k_file if k_score else "(nothing found)"
-        m_score, m_chunk = retriever.score_all(question)[0]
-        m_file = m_chunk["source"]
+        m_score, m_doc = retriever.search(question)
+        m_file = m_doc["source"]
 
         print(f"Q: {question}")
         if isinstance(retriever.embedder, ToyConceptEmbedder):
@@ -89,12 +89,12 @@ def main():
     focus = questions[0][0] if custom else "Can I work remotely on Fridays?"
     print("-" * 72)
     print(f'Every note\'s score for: "{focus}"\n')
-    for score, chunk in retriever.score_all(focus):
-        print(f"   {chunk['source']:<22} {score:6.3f}  {score_bar(score)}")
+    for score, doc in retriever.score_all(focus):
+        print(f"   {doc['source']:<22} {score:6.3f}  {score_bar(score)}")
 
     print("\nRead it like a race. A big gap between first and second place means")
     print("the search is sure. A close finish means the question is vague, or the")
-    print("notes are too big and mix many topics. Step 6 cuts them into slices.")
+    print("policies cover many topics. Step 6 hands the winning policy to an AI.")
 
 
 if __name__ == "__main__":

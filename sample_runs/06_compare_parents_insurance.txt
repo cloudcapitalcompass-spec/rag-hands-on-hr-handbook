@@ -2,15 +2,12 @@
 
 ============================================================
    Asha - Northstar Labs HR handbook helper
-   30 slices of notes ready. Type 'quit' to leave.
+   6 HR policies indexed. Type 'quit' to leave.
 ============================================================
 
 You: Are my parents covered for hospital bills?
 
-   Asha checked the HR handbook and found:
-     [1] health_insurance.txt, slice 2  (score 0.60)
-     [2] health_insurance.txt, slice 1  (score 0.57)
-     [3] health_insurance.txt, slice 4  (score 0.57)
+   Asha checked the HR handbook and picked: health_insurance.txt  (cosine 0.581)
 
 WITHOUT RAG (the AI guesses from what it already knows):
    That's a **very common question** for new hires, and I'll give you a clear, step-by-step answer based on standard U.S. healthcare practices (since Northstar Labs is likely a U.S.-based company). **Short answer: No, your parents are almost certainly *not* covered by your employer's health insurance plan for hospital bills.** Here's why and what you should do:
@@ -75,6 +72,6 @@ WITHOUT RAG (the AI guesses from what it already knows):
       
       Let me know if you'd like a template to ask HR (I can draft one for you!). 😊
 
-WITH RAG (the AI reads the handbook first):
+WITH RAG (the AI reads the handbook policy first):
 
-Asha: Parents aren't covered by default [2], but you can add them within 30 days of joining with a top-up premium of 9,000 rupees [1]. This covers hospital bills up to the annual limit. Let me know if you need help with the process!
+Asha: No, parents are not covered by default. You can add them within 30 days of joining by paying a top-up premium of 9,000 rupees a year. After 30 days, they can only be added at the April renewal.

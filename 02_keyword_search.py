@@ -33,7 +33,7 @@ How to run:
 # ---------------------------------------------------------------------------
 #   - `sys`              : lets us read an optional question typed on the
 #                          command line (`sys.argv`)
-#   - `GOLDEN_QUESTIONS` : our 7-question test set with known right answers
+#   - `GOLDEN_QUESTIONS` : 7 everyday questions, each with its known right policy
 #   - `important_words`  : lower-cases text and removes tiny stop words
 #   - `keyword_search`   : counts matching words in each policy and ranks them
 #   - `load_notes`       : reads the 6 HR policy files from `knowledge/`
@@ -84,8 +84,8 @@ def main():
     print(f"Keyword search found the right note for {right} of {len(GOLDEN_QUESTIONS)} questions.\n")
     print("Look at the two misses: 'remotely' matched 'wipe it remotely' in the")
     print("IT policy, and 'bills' matched 'phone bills' in expense claims.")
-    print("Smarter keyword search (like BM25) helps a bit, but no keyword search")
-    print("knows that 'parents' means 'mother and father'. It matches spelling,")
+    print("No keyword search knows that 'parents' means 'mother and father'.")
+    print("It matches spelling,")
     print("not meaning.\n")
     print("There's one more limit: even when it's right, keyword search gives you")
     print("a whole POLICY to read. Rohan wanted a short ANSWER.")

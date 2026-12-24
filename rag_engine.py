@@ -13,7 +13,7 @@ The tools are in the same order as the blog tells the story:
     1. Settings         load_env_file()
     2. The handbook     load_notes()            (fixes itself if empty)
     3. Keyword search   keyword_search()        (the basic way to search)
-    4. Slicing          slice_into_chunks(), whole_note_chunks()
+    4. Documents        whole_notes()           (one document per policy)
     5. Embeddings       ToyConceptEmbedder, RealEmbedder, choose_embedder()
     6. Comparing        cosine_similarity()
     7. Finding          Retriever               (switches model if one fails)
@@ -27,11 +27,8 @@ If something goes wrong, the lab fixes it and tells you, instead of crashing:
 
     - notes folder missing or empty      -> rebuilt from handbook_data.py
     - a note that can't be read          -> skipped, with a warning
-    - a note with no blank lines         -> treated as one single slice
     - embedding model missing or stops   -> switches to the offline toy model
     - chat model missing or fails        -> shows the offline answer instead
-
-For a full check-up, run:  python3 00_setup_and_verify.py
 """
 
 import json
@@ -165,7 +162,6 @@ def keyword_search(question, notes):
     """Give every note a score: how often do the question's words appear in it?
 
     Returns [(score, filename, {word: count}), ...] with the best first.
-    Real search engines use a smarter version of this idea, called BM25.
     """
     question_words = important_words(question)
     results = []
@@ -182,40 +178,15 @@ def keyword_search(question, notes):
 
 
 # ===========================================================================
-# 4. SLICING - cutting notes into small pieces ("chunks")
+# 4. DOCUMENTS - one searchable document per HR policy
 # ===========================================================================
-def slice_into_chunks(notes):
-    """Cut every note into paragraph-sized slices.
+def whole_notes(notes):
+    """Turn {filename: text} into a list of documents the Retriever can index.
 
-    Rule: a blank line ends a slice, and the first paragraph is the title.
-    Every slice keeps its note's title, so a slice that only says "Payout
-    cycle: paid with salary" still knows it belongs to expense claims.
-
-    Self-fix: a note with no blank lines would give zero slices and vanish
-    from search, so it becomes one big slice instead.
+    Each document keeps its file name (so we can say where an answer came
+    from), its title (the first line) and its full text.
     """
-    chunks = []
-
-    for filename, text in notes.items():
-        paragraphs = [p.strip() for p in re.split(r"\n\s*\n", text) if p.strip()]
-
-        if len(paragraphs) == 1:
-            title = paragraphs[0].splitlines()[0]
-            chunks.append({"source": filename, "slice": 1, "title": title,
-                           "text": paragraphs[0]})
-            continue
-
-        title = paragraphs[0]
-        for number, paragraph in enumerate(paragraphs[1:], start=1):
-            chunks.append({"source": filename, "slice": number, "title": title,
-                           "text": paragraph})
-
-    return chunks
-
-
-def whole_note_chunks(notes):
-    """Treat each WHOLE note as one chunk (before we learn to slice)."""
-    return [{"source": filename, "slice": 0,
+    return [{"source": filename,
              "title": text.strip().splitlines()[0], "text": text.strip()}
             for filename, text in notes.items()]
 
@@ -289,10 +260,6 @@ class ToyConceptEmbedder:
 
     name = "toy model (offline, 14 hand-written topics)"
 
-    # Scores below this count as "not relevant". Each model needs its own
-    # number, because each one scores a little differently.
-    suggested_min_score = 0.30
-
     _ALL_WORDS = set().union(*CONCEPTS.values())
 
     def embed(self, text):
@@ -313,8 +280,6 @@ class RealEmbedder:
 
     `nomic-embed-text` gives 768 numbers for every text. Our toy gives 14.
     """
-
-    suggested_min_score = 0.50
 
     def __init__(self, base_url, model, api_key):
         self.base_url = base_url.rstrip("/")
@@ -396,26 +361,25 @@ def cosine_similarity(vector_a, vector_b):
 # 7. FINDING - the saved fingerprints plus search, with a backup plan
 # ===========================================================================
 class Retriever:
-    """Keeps every slice with its fingerprint (together called the "index").
+    """Keeps every policy with its fingerprint (together called the "index").
 
-    Making fingerprints is the slow part, so we do it once. Real systems store
-    them in a "vector database". Searching is the quick part, done for every
-    question.
+    Making fingerprints is the slow part, so we do it once, at startup.
+    Searching is the quick part, done for every question.
 
     Backup plan: if the real model stops answering, we switch to the toy
     model and redo ALL the fingerprints, so the two kinds never get mixed.
     """
 
-    def __init__(self, chunks, embedder=None, verbose=True):
-        self.chunks = chunks
+    def __init__(self, documents, embedder=None, verbose=True):
+        self.documents = documents
         self.verbose = verbose
         self.embedder = embedder or choose_embedder(verbose=verbose)
         self.index = self._build_safely()
 
     def _build_safely(self):
         try:
-            return [(chunk, self.embedder.embed(f"{chunk['title']}\n{chunk['text']}"))
-                    for chunk in self.chunks]
+            return [(doc, self.embedder.embed(f"{doc['title']}\n{doc['text']}"))
+                    for doc in self.documents]
         except Exception as problem:
             return self._fall_back_to_toy(problem)
 
@@ -426,33 +390,25 @@ class Retriever:
             say("heal", f"The embedding model stopped answering ({type(problem).__name__}). "
                         "Switching to the offline toy model and rebuilding.")
         self.embedder = ToyConceptEmbedder()
-        return [(chunk, self.embedder.embed(f"{chunk['title']}\n{chunk['text']}"))
-                for chunk in self.chunks]
+        return [(doc, self.embedder.embed(f"{doc['title']}\n{doc['text']}"))
+                for doc in self.documents]
 
     def score_all(self, question):
-        """Every slice with its score for this question, best first."""
+        """Every policy with its score for this question, best first."""
         try:
             question_vector = self.embedder.embed(question)
         except Exception as problem:
             self.index = self._fall_back_to_toy(problem)
             question_vector = self.embedder.embed(question)
 
-        scored = [(cosine_similarity(question_vector, vector), chunk)
-                  for chunk, vector in self.index]
+        scored = [(cosine_similarity(question_vector, vector), doc)
+                  for doc, vector in self.index]
         scored.sort(key=lambda pair: pair[0], reverse=True)
         return scored
 
-    def search(self, question, top_k=3, min_score=None):
-        """The top_k best slices that score above the floor.
-
-        Without a floor, something always comes first, even for a cricket
-        question. The floor lets the helper say "I don't know".
-        """
-        if min_score is None:
-            min_score = self.embedder.suggested_min_score
-        top_k = max(1, top_k)
-        return [(score, chunk) for score, chunk in self.score_all(question)[:top_k]
-                if score >= min_score]
+    def search(self, question):
+        """The single best-matching policy: (score, document)."""
+        return self.score_all(question)[0]
 
 
 def score_bar(score, width=30):
@@ -462,32 +418,28 @@ def score_bar(score, width=30):
 
 
 # ===========================================================================
-# 8. THE PROMPT - putting the notes we found in front of the AI
+# 8. THE PROMPT - putting the policy we found in front of the AI (Augment)
 # ===========================================================================
 SYSTEM_PROMPT = (
     "You are Asha, the HR handbook helper at Northstar Labs. "
-    "Behaviour: answer ONLY from the numbered handbook notes given with each "
-    "question, and say which notes you used, like [1] or [2]. If the notes "
-    "don't have the answer, say you don't know and suggest emailing the HR "
-    "team. Never make up amounts, days, deadlines, or policies. "
-    "Tone: warm, clear and short, two to four sentences, like a helpful "
-    "colleague. "
-    "Avoid: legal or medical advice, and facts about other companies. "
-    "Audience: new hires in their first week."
+    "Answer ONLY from the handbook policy given with each question. "
+    "If the policy doesn't have the answer, say you don't know and suggest "
+    "emailing the HR team. "
+    "Never make up amounts, days, deadlines, or policies. "
+    "Keep it warm, clear and short."
 )
 
 
-def build_grounded_messages(question, hits):
-    """The RAG prompt: the HR rules, then numbered notes, then the question."""
-    if hits:
-        notes = "\n\n".join(f"[{number}] (from {chunk['source']}) {chunk['text']}"
-                            for number, (score, chunk) in enumerate(hits, start=1))
+def build_grounded_messages(question, document):
+    """The RAG prompt: the HR rules, then the retrieved policy, then the question."""
+    if document:
+        policy = f"Handbook policy ({document['source']}):\n{document['text']}"
     else:
-        notes = "(No handbook notes matched this question.)"
+        policy = "Handbook policy: (no policy matched this question)"
 
-    user_message = (f"Handbook notes:\n{notes}\n\n"
-                    f"Employee question: {question}\n\n"
-                    "Answer using only the handbook notes above.")
+    user_message = (f"{policy}\n\n"
+                    f"Employee question: {question}\n"
+                    "Answer using only the handbook policy above.")
 
     return [{"role": "system", "content": SYSTEM_PROMPT},
             {"role": "user", "content": user_message}]
@@ -545,19 +497,18 @@ def try_ask_llm(messages):
     return text, None
 
 
-def offline_answer(hits):
-    """What the assistant says without a chat model: the best note, word for word."""
-    if not hits:
+def offline_answer(document):
+    """What the assistant says without a chat model: the best policy, word for word."""
+    if not document:
         return "Sorry, the handbook doesn't cover that. Please email the HR team!"
-    return f'The most useful note says: "{hits[0][1]["text"]}"'
+    return f"The most useful policy is {document['source']}. Here it is:\n\n{document['text']}"
 
 
 # ===========================================================================
 # 10. TEST QUESTIONS
 # ===========================================================================
-# This is the lab's TEST SET: each question paired with the note that answers
-# it. Re-run these after any change to see if search got better or worse.
-# Steps 0, 2 and 5 use them (keyword search gets 5/7, meaning search 7/7).
+# Seven everyday new-hire questions, each paired with the policy that answers
+# it. Steps 2 and 5 use them (keyword search gets 5/7, meaning search 7/7).
 GOLDEN_QUESTIONS = [
     ("How many days of annual leave do I get?",               "leave_policy.txt"),
     ("What is the meal limit for travel expenses?",           "expense_claims.txt"),

@@ -8,9 +8,7 @@ This file keeps a safe copy of the six original notes, so the lab can always
 fix itself:
 
     - If `knowledge/` is missing or empty, any step puts the notes back.
-    - `python3 00_setup_and_verify.py` puts back any original note you deleted.
-    - `python3 00_setup_and_verify.py --reset` puts every original note back
-      exactly as it was.
+    - To start fresh, delete the `knowledge/` folder and run any step.
 
 Northstar Labs and every rule below are made up. No AI has ever read them.
 So the only way to answer correctly is to look them up, which is the exact

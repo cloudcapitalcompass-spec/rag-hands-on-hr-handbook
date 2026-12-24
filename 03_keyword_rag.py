@@ -40,7 +40,7 @@ import sys
 import textwrap
 
 from rag_engine import (build_grounded_messages, keyword_search, llm_is_configured,
-                         load_notes, offline_answer, say, try_ask_llm, whole_note_chunks)
+                         load_notes, offline_answer, say, try_ask_llm, whole_notes)
 
 # Two demo questions: one where keyword search succeeds, and one where it
 # hands the AI the wrong policy (so you can see RAG's weak spot).
@@ -54,12 +54,11 @@ DEMO_QUESTIONS = [
 # STEP 2: Retrieve (R) — pick the single best policy using keyword search
 # ---------------------------------------------------------------------------
 def keyword_retrieve(question, notes):
-    """R: return the single best note as a (score, chunk) pair, or nothing."""
+    """R: return the single best policy as a document, or None if no word matched."""
     score, filename, _ = keyword_search(question, notes)[0]
     if score == 0:
-        return []
-    chunk = next(c for c in whole_note_chunks(notes) if c["source"] == filename)
-    return [(score, chunk)]
+        return None
+    return next(doc for doc in whole_notes(notes) if doc["source"] == filename)
 
 
 # ---------------------------------------------------------------------------
@@ -75,25 +74,25 @@ def show_prompt(messages):
 
 
 def run(question, notes, use_llm):
-    hits = keyword_retrieve(question, notes)                 # R
-    messages = build_grounded_messages(question, hits)       # A
+    document = keyword_retrieve(question, notes)             # R
+    messages = build_grounded_messages(question, document)   # A
 
     print(f"\nYou: {question}")
-    found = hits[0][1]["source"] if hits else "nothing"
+    found = document["source"] if document else "nothing"
     print(f"   keyword search gave the AI: {found}")
 
     if not use_llm:
         show_prompt(messages)
-        if hits:
-            print(f"\nAsha (offline): I'd have to answer from {found}, the note shown above.")
+        if document:
+            print(f"\nAsha (offline): I'd have to answer from {found}, the policy shown above.")
         else:
-            print(f"\nAsha (offline): {offline_answer(hits)}")
+            print(f"\nAsha (offline): {offline_answer(document)}")
         return
 
     reply, problem = try_ask_llm(messages)                   # G
     if reply is None:
         say("heal", f"The chat model didn't answer ({problem}). Showing the offline answer.")
-        reply = offline_answer(hits)
+        reply = offline_answer(document)
     print(f"\nAsha: {reply}")
 
 

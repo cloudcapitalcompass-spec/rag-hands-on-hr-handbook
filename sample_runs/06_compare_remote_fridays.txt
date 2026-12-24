@@ -2,15 +2,12 @@
 
 ============================================================
    Asha - Northstar Labs HR handbook helper
-   30 slices of notes ready. Type 'quit' to leave.
+   6 HR policies indexed. Type 'quit' to leave.
 ============================================================
 
 You: Can I work remotely on Fridays?
 
-   Asha checked the HR handbook and found:
-     [1] wfh_and_hours.txt, slice 3  (score 0.66)
-     [2] wfh_and_hours.txt, slice 2  (score 0.62)
-     [3] leave_policy.txt, slice 4  (score 0.60)
+   Asha checked the HR handbook and picked: wfh_and_hours.txt  (cosine 0.593)
 
 WITHOUT RAG (the AI guesses from what it already knows):
    That's a great question to ask early in your new role! Here's a clear, step-by-step answer tailored for Northstar Labs (and most companies):
@@ -55,6 +52,6 @@ WITHOUT RAG (the AI guesses from what it already knows):
       
       This answer covers compliance, practicality, and Northstar’s likely culture—without overpromising. Good luck! 🙌
 
-WITH RAG (the AI reads the handbook first):
+WITH RAG (the AI reads the handbook policy first):
 
-Asha: I don't know based on the handbook notes [1] and [2]. Email HR for clarification on Friday remote work policies.
+Asha: Yes, you can work remotely on Fridays with your manager's agreement. The policy allows up to 2 days of remote work per week (with manager approval), and Fridays are not anchor days (which are Tuesdays and Wednesdays).
